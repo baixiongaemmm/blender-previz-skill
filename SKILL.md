@@ -10,6 +10,8 @@ description: >-
 
 本技能来自 GitHub 仓库 `memoryoffish/film-director-skill-plugin` 的 `skills/film-director/blender-previz` 子技能。
 
+> **核心执行铁律（必守）**：凡是复刻实拍参考视频，必须严格遵循 **「先从原片反求机位与透视，再把人物动作按帧对一遍（先定机位再定人）」** 标准流程；渲染后必须先出上下对照图做视觉自审，确认零穿模/零翻转后再交付纯净整片工程。
+
 请先阅读完整指南 [GUIDE.md](./GUIDE.md)，并按需查阅以下子目录（所有路径相对于本技能目录）：
 
 - **四步工作流**：
