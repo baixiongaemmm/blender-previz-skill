@@ -1,0 +1,17 @@
+{
+  "package_date": "2026-10-21",
+  "standard": "User-approved clip 3 V5 proportions, plus latest client light/background/semantic-color principles",
+  "sources": {
+    "client-palette.jpg": "Client supplied semantic color chart; later background near-source-color rule supersedes uniform gray.",
+    "reference/client_bust_frame_02.png": "Lower half of provided proportion acceptance video frame 61, mannequin-only crop.",
+    "reference/client_bust_frame_03.png": "Lower half of provided proportion acceptance video frame 121, mannequin-only crop.",
+    "reference/neutral_front.png": "Existing V5 calibration neutral front preview; full-body dimensions inherited, not verified by bust-only source.",
+    "reference/neutral_side.png": "Existing V5 calibration neutral side preview.",
+    "reference/approved_shot_00039.png": "V5 calibration shot frame 39, approved style reference, not a new-video layout instruction.",
+    "reference/approved_shot_00309.png": "V5 calibration shot frame 309, approved style reference, not a new-video layout instruction.",
+    "approved-ten-part-mannequin.blend": "Fresh neutral reusable model, regenerated from approved character construction and dimensions; rig tested. No original-film animation or camera.",
+    "model-profile.json": "Normalized approved profile; scale 1.0, actor scale is per-project."
+  },
+  "acceptance_source_sha256": "b8e6e7535f81c61f73049e50b3aa9c8a6d9d08801ceee0e7a2224fdf9776920c",
+  "scope_limit": "Decision summary, not verbatim conversation export. Not an end-to-end automatic source-video reconstruction engine."
+}

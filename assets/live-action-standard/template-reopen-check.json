@@ -1,0 +1,14 @@
+{
+  "fresh_reopen": true,
+  "meshes": 10,
+  "bones": 10,
+  "posed_joint_gaps": {
+    "head": 0.0,
+    "forearm.L": 0.0,
+    "forearm.R": 0.0,
+    "shin.L": 0.0,
+    "shin.R": 0.0
+  },
+  "max_rigid_binding_error": 1.1920928955078125e-07,
+  "scope": "Template articulation and weights; no video fidelity assessment"
+}

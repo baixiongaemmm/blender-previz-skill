@@ -1,26 +1,50 @@
 ---
 name: blender-previz
 description: >-
-  Blender 白模预演（Previz）与空间调度分技能（源自 memoryoffish/film-director-skill-plugin）。
-  用于在 Blender 中按真实尺寸搭场地、摆人偶、架机位、排时间线，出平面图与分镜静帧，校验越轴/遮挡/视线/间距，并将白模转为关键帧与预演参考。
-  当用户需要做分镜白模、3D 预演、机位调度、空间阻挡（blocking）或结合 Blender MCP 进行镜头设计与预演渲染时使用。
+  Blender 白模预演（Previz）、空间调度与实拍 1:1 三维重建总控技能（融合 film-director-skill-plugin、实拍转十块人偶客户统一制作标准 live-action-block-previs，以及纯数学相机反求与 BVHTree 零穿模流水线）。
+  用于在 Blender 中按真实尺寸搭场地、追加标准十块人偶、按语义配色、数学反求原片机位与轨迹、排时间线，出平面图/分镜静帧/上下无缝对比与可编辑整片工程。
+  当用户需要做分镜白模、实拍转三维预演、机位调度、局部返修、空间阻挡（blocking）或结合 Blender MCP 进行镜头设计与预演渲染时使用。
 ---
 
 # blender-previz
 
-本技能来自 GitHub 仓库 `memoryoffish/film-director-skill-plugin` 的 `skills/film-director/blender-previz` 子技能。
+本技能整合了三大模块：**原始导演级四步预演框架**（`film-director-skill-plugin`）、**实拍转十块人偶客户统一制作标准**（`live-action-block-previs`）以及**1:1 像素级数学反求与防幻觉工程流水线**。
 
-> **核心执行铁律（必守）**：凡是复刻实拍参考视频，必须严格遵循 **「先从原片反求机位与透视，再把人物动作按帧对一遍（先定机位再定人）」** 标准流程；渲染后必须先出上下对照图做视觉自审，确认零穿模/零翻转后再交付纯净整片工程。
+> **核心执行铁律（必守）**：
+> 1. **先定机位再定人**：凡是复刻实拍参考视频，必须先从原片反求真实相机参数（焦距、高度、俯仰、逐帧旋转）与建筑透视，再按帧对齐人物动作与接触关系；严禁凭感觉手猜焦距或靠每帧拉伸人体比例硬凑投影误差。
+> 2. **可编辑三维优先**：必须交付可编辑 Blender 场景、标准十块人偶关节与真实动作数据，禁止用生成式视频或 2D 贴纸替代。
+> 3. **量化与视觉双门禁**：渲染后必须经 **50% 半透明叠图 / 上下对照图视觉自审 + `BVHTree` 零穿模与接地体检**，局部返修严禁误伤已验收镜头（`ONLY_SHOTS` 隔离），最终交付重新打开复检过的纯净整片工程。
 
-请先阅读完整指南 [GUIDE.md](./GUIDE.md)，并按需查阅以下子目录（所有路径相对于本技能目录）：
+请先阅读完整指南 [GUIDE.md](./GUIDE.md)，并按任务类型查阅以下子目录（所有路径相对于本技能目录）：
 
+## 一、实拍转十块人偶统一制作标准（客户规范 + V5 基准资产）
+- **标准总览**：[refs/live-action-standard/overview.md](./refs/live-action-standard/overview.md)
+- **核心规范文档**：
+  - 制作标准与可见错误判定：[refs/live-action-standard/standards.md](./refs/live-action-standard/standards.md)
+  - 十块人偶 V5 比例与语义色板：[refs/live-action-standard/model-and-palette.md](./refs/live-action-standard/model-and-palette.md)
+  - 6 步标准制作流程：[refs/live-action-standard/workflow.md](./refs/live-action-standard/workflow.md)
+  - 局部返修红线与常见失败案例：[refs/live-action-standard/revisions.md](./refs/live-action-standard/revisions.md)
+  - 验收、重开检查与交付清单：[refs/live-action-standard/acceptance-and-delivery.md](./refs/live-action-standard/acceptance-and-delivery.md)
+  - 历史需求演变与决策追溯：[refs/live-action-standard/conversation-decisions.md](./refs/live-action-standard/conversation-decisions.md)
+- **标准资产与重建脚本**：
+  - 已批准十块人偶模板：`assets/live-action-standard/approved-ten-part-mannequin.blend`（集合 `APPROVED_TEN_PART`，`+Z` 向上、`-Y` 朝前）
+  - 比例与语义色 JSON：`assets/live-action-standard/model-profile.json` / `assets/live-action-standard/semantic-palette.json` / `assets/live-action-standard/client-palette.jpg`
+  - 独立人偶生成脚本：[scripts/create_mannequin.py](./scripts/create_mannequin.py)
+
+## 二、1:1 像素级重建架构与实战避坑手册
+- **1:1 像素级三维重建与防幻觉工程流水线**（管线解耦 / 视觉预处理 / `Code→Render→Inspect` 闭环 / 程序化资产库 / 四模块防幻觉代码规范 / 纯数学单应相机反求 / `BVHTree` / 50% 叠图）：[refs/exact-1to1-reconstruction-pipeline.md](./refs/exact-1to1-reconstruction-pipeline.md)
+- **全流程实战避坑与优化手册**（3D 动捕 / 骨骼轴向 / 手臂半厚防穿桌 / 门洞挖空防闪烁 / 手门联动 / 整片合并 / Blender 5.3 兼容）：[refs/production-pitfalls-and-fixes.md](./refs/production-pitfalls-and-fixes.md)
+- **实测工程脚本**：
+  - 纯数学多视图相机与人物 3D 轨迹反求：[scripts/solve_cam_homography.py](./scripts/solve_cam_homography.py)
+  - Blender `BVHTree` 零穿模与接地自动体检：[scripts/bvh_collision_audit.py](./scripts/bvh_collision_audit.py)
+
+## 三、导演级四步白模预演框架与通用资产
 - **四步工作流**：
   1. 搭（按真实尺寸搭场地、摆人偶、架机位、排时间线）：[stages/1-build/overview.md](./stages/1-build/overview.md)
   2. 看和算（平面图、每镜静帧、站位描述与空间核验）：[stages/2-look/overview.md](./stages/2-look/overview.md)
   3. 喂（白模转写实关键帧与参考视频喂法）：[stages/3-feed/overview.md](./stages/3-feed/overview.md)
   4. 查（切点、站位、白模痕迹与合理性复核）：[stages/4-check/overview.md](./stages/4-check/overview.md)
-- **工具脚本**：[scripts/overview.md](./scripts/overview.md)
+- **通用工具脚本**：[scripts/overview.md](./scripts/overview.md)
 - **参考资料与模型特性**：[refs/overview.md](./refs/overview.md)
-- **全流程实战避坑与优化手册（3D 动捕 / 防穿模 / 手门联动 / 整片合并 / Blender 5.3 交付规范）**：[refs/production-pitfalls-and-fixes.md](./refs/production-pitfalls-and-fixes.md)
 - **实拍范例**：[examples/overview.md](./examples/overview.md)
-- **内置免费 3D 资产**：[assets/overview.md](./assets/overview.md)
+- **内置免费 3D 家具资产**：[assets/overview.md](./assets/overview.md)
