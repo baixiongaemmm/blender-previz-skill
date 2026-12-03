@@ -11,9 +11,10 @@ description: >-
 本技能整合了三大模块：**原始导演级四步预演框架**（`film-director-skill-plugin`）、**实拍转十块人偶客户统一制作标准**（`live-action-block-previs`）以及**1:1 像素级数学反求与防幻觉工程流水线**。
 
 > **核心执行铁律（必守）**：
-> 1. **先定机位再定人**：凡是复刻实拍参考视频，必须先从原片反求真实相机参数（焦距、高度、俯仰、逐帧旋转）与建筑透视，再按帧对齐人物动作与接触关系；严禁凭感觉手猜焦距或靠每帧拉伸人体比例硬凑投影误差。
-> 2. **可编辑三维优先**：必须交付可编辑 Blender 场景、标准十块人偶关节与真实动作数据，禁止用生成式视频或 2D 贴纸替代。
-> 3. **量化与视觉双门禁**：渲染后必须经 **50% 半透明叠图 / 上下对照图视觉自审 + `BVHTree` 零穿模与接地体检**，局部返修严禁误伤已验收镜头（`ONLY_SHOTS` 隔离），最终交付重新打开复检过的纯净整片工程。
+> 1. **默认优先调用高精度 3D 动捕**：凡是复刻实拍参考视频，完成精确切镜检测（像素绝对差尖峰 + 人工抽帧复核）后，**默认按分镜优先调用本地高精度 3D 全身动捕管线（GVHMR + YOLOv8 + ViTPose-H + HMR2，见 [scripts/run_gvhmr_extract.py](./scripts/run_gvhmr_extract.py)）** 提取逐帧 22 关节 3D 旋转与相机内参，严禁凭空手编大段复杂动作关键帧；随后对重遮挡区间做单帧噪声滤除，并用共轭肘部校正 + yaw 解缠绕 + 四元数连续化重定向至十块人偶。
+> 2. **先定机位再定人**：先从原片反求真实相机参数（焦距、高度、俯仰、逐帧轨道/旋转）与建筑透视，再按帧对齐人物动作与接触关系；严禁凭感觉手猜焦距或靠每帧拉伸人体比例硬凑投影误差。
+> 3. **可编辑三维优先**：必须交付可编辑 Blender 场景、标准十块人偶关节与真实动作数据，禁止用生成式视频或 2D 贴纸替代。
+> 4. **量化与视觉双门禁**：渲染后必须经 **50% 半透明叠图 / 上下对照图（含关键过渡段逐单帧/奇数帧检查）+ `BVHTree` 零穿模体检（必须纳入动态交互道具网格）**，局部返修使用 `ONLY_SHOTS` / `PATCH_RANGE` 隔离绝不误伤已验收镜头，最终交付重新打开复检过的纯净整片工程。
 
 请先阅读完整指南 [GUIDE.md](./GUIDE.md)，并按任务类型查阅以下子目录（所有路径相对于本技能目录）：
 
@@ -36,6 +37,7 @@ description: >-
 - **1:1 像素级三维重建与防幻觉工程流水线**（管线解耦 / 视觉预处理 / `Code→Render→Inspect` 闭环 / 程序化资产库 / 四模块防幻觉代码规范 / 纯数学单应相机反求 / `BVHTree` / 50% 叠图）：[refs/exact-1to1-reconstruction-pipeline.md](./refs/exact-1to1-reconstruction-pipeline.md)
 - **全流程实战避坑与优化手册**（3D 动捕 / 骨骼轴向 / 手臂半厚防穿桌 / 门洞挖空防闪烁 / 手门联动 / 整片合并 / Blender 5.3 兼容）：[refs/production-pitfalls-and-fixes.md](./refs/production-pitfalls-and-fixes.md)
 - **实测工程脚本**：
+  - 高精度 3D 全身动捕默认入口（GVHMR + ViTPose-H + HMR2）：[scripts/run_gvhmr_extract.py](./scripts/run_gvhmr_extract.py)
   - 纯数学多视图相机与人物 3D 轨迹反求：[scripts/solve_cam_homography.py](./scripts/solve_cam_homography.py)
   - Blender `BVHTree` 零穿模与接地自动体检：[scripts/bvh_collision_audit.py](./scripts/bvh_collision_audit.py)
 
