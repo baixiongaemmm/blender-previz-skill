@@ -17,8 +17,9 @@ description: >-
 
 请先阅读完整指南 [GUIDE.md](./GUIDE.md)，并按任务类型查阅以下子目录（所有路径相对于本技能目录）：
 
-## 一、实拍转十块人偶统一制作标准（客户规范 + V5 基准资产）
-- **标准总览**：[refs/live-action-standard/overview.md](./refs/live-action-standard/overview.md)
+## 一、白模交付标准与客户规范（最新版本优先）
+- **最新白模交付标准（附件二：4K / ≥18Mbps / 音频 16或32-bit 禁24-bit / L2&L3分级 / 十色语义表 / 命名与清单）**：[refs/delivery-standard-annex2.md](./refs/delivery-standard-annex2.md)
+- **实拍转十块人偶标准总览**：[refs/live-action-standard/overview.md](./refs/live-action-standard/overview.md)
 - **核心规范文档**：
   - 制作标准与可见错误判定：[refs/live-action-standard/standards.md](./refs/live-action-standard/standards.md)
   - 十块人偶 V5 比例与语义色板：[refs/live-action-standard/model-and-palette.md](./refs/live-action-standard/model-and-palette.md)
