@@ -166,3 +166,17 @@
 - **根治**：
   1. 4K 原片裁剪必须采用 **顺序 `grab()` 粗扫 + 首/中/尾三点像素差复核**（严格验证 `mid_idx - start_idx == mid_offset` 且 `end_idx - start_idx == end_offset`，确保 **0 帧误差**）；
   2. 渲染脚本内置环境变量 **`PATCH_RANGE="start:end"`** 支持按帧区间局部极速重渲（仅渲受影响的 20–30 帧，5 秒内完成），100% 复用已验收帧，零误伤且极速闭环。
+
+### 18. `.blend` 源文件去脚本裸交感（五项人工开箱查验红线）
+- **问题**：即使渲染视频没问题，人工直接打开 `.blend` 工程查验时，以下 5 处极易暴露“脚本粗制滥造/裸交感”：
+  1. 大纲视图全是 `Cube.001 / Cylinder.023` 且不分组；
+  2. 所有物体修改器栈为空（倒角全部用 `bmesh` 烘死在网格里）；
+  3. 材质节点树只有纯色 `Principled BSDF` 平涂；
+  4. 时间轴相机/道具/人物全是每 1–2 帧密密麻麻的烘焙红点，没有 `BEZIER` 缓动曲线；
+  5. `Text Editor` 里残留生成脚本。
+- **根治（已内置于 `scripts/arch_prefabs.py`）**：
+  1. **语义命名与集合分组**：强制按 `Env_*` / `Actors_Props` / `Cameras_Lights` 分组，所有物体语义命名；
+  2. **非破坏性修改器栈**：`add_box()` 默认挂载 `BEVEL` 修改器（不再用 `bmesh.ops.bevel` 烘死），保留正常可编辑修改器栈；
+  3. **轻量质感材质节点树**：统一调用 `make_semantic_material()`，在不改变《附件二》十色语义的前提下挂载 `Ambient Occlusion -> Mix Multiply` + `Noise -> Map Range -> Roughness` 节点；
+  4. **F-Curve 关键帧抽稀 + Bezier 缓动**：保存工程前对相机、道具与人物调用 `simplify_fcurves_to_bezier(obj, error_margin=0.004)`，在视觉 0 误差前提下将全帧烘焙密点压缩为稀疏平滑的 `BEZIER (AUTO_CLAMPED)` 曲线；
+  5. **零脚本残留**：保存前强制校验 `len(bpy.data.texts) == 0`、`len(bpy.data.movieclips) == 0`。

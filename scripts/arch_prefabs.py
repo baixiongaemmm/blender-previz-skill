@@ -15,33 +15,163 @@ import bmesh
 from mathutils import Vector, Euler
 
 
-def _make_beveled_box(name, size, bevel_width=0.015):
+def _make_box_mesh(name, size):
     mesh = bpy.data.meshes.new(name + "_Mesh")
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
-    if bevel_width > 0.0 and min(size) > bevel_width * 2.5:
-        bmesh.ops.bevel(
-            bm,
-            geom=list(bm.edges),
-            offset=bevel_width,
-            segments=2,
-            affect="EDGES",
-            clamp_overlap=True,
-        )
     bm.to_mesh(mesh)
     bm.free()
     return bpy.data.objects.new(name, mesh)
 
 
 def add_box(name, loc, size, mat, coll, rot_deg=(0.0, 0.0, 0.0), bevel=0.015):
-    obj = _make_beveled_box(name, size, bevel_width=bevel)
+    """Create a clean box with a non-destructive BEVEL modifier (preserves editable modifier stack)."""
+    obj = _make_box_mesh(name, size)
     obj.location = Vector(loc)
     obj.rotation_euler = Euler([math.radians(a) for a in rot_deg], "XYZ")
+    if bevel > 0.0 and min(size) > bevel * 2.5:
+        mod = obj.modifiers.new(name="Bevel", type="BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        mod.use_clamp_overlap = True
     if mat is not None:
         obj.data.materials.append(mat)
     coll.objects.link(obj)
     return obj
+
+
+def make_semantic_material(name, rgb_255, roughness=0.68, metallic=0.0, emission=0.0, ao_factor=0.14):
+    """
+    Create a semantic previz material with lightweight AO + Noise Roughness node graph
+    (preserves strict Annex 2 semantic color while avoiding flat Principled-only look).
+    """
+    def _srgb2lin(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nodes = nt.nodes
+    links = nt.links
+    bsdf = nodes.get("Principled BSDF")
+    r, g, b = [_srgb2lin(v / 255.0) for v in rgb_255]
+    if not bsdf:
+        return mat
+
+    bsdf.inputs["Metallic"].default_value = metallic
+    if emission > 0.0 and "Emission Color" in bsdf.inputs:
+        bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
+        bsdf.inputs["Roughness"].default_value = roughness
+        bsdf.inputs["Emission Color"].default_value = (r, g, b, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emission
+        return mat
+
+    # 1) Subtle Ambient Occlusion crevice shading (keeps semantic color accurate)
+    ao = nodes.new("ShaderNodeAmbientOcclusion")
+    ao.location = (-520, 260)
+    ao.inputs["Color"].default_value = (r, g, b, 1.0)
+    ao.inputs["Distance"].default_value = 0.35
+
+    mix_ao = nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.location = (-260, 220)
+    mix_ao.inputs["Factor"].default_value = ao_factor
+    mix_ao.inputs["A"].default_value = (r, g, b, 1.0)
+    links.new(ao.outputs["AO"], mix_ao.inputs["B"])
+    links.new(mix_ao.outputs["Result"], bsdf.inputs["Base Color"])
+
+    # 2) Subtle Noise -> Map Range -> Roughness variation
+    tex_coord = nodes.new("ShaderNodeTexCoord")
+    tex_coord.location = (-740, -120)
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.location = (-520, -120)
+    noise.inputs["Scale"].default_value = 14.0
+    noise.inputs["Detail"].default_value = 3.0
+    links.new(tex_coord.outputs["Object"], noise.inputs["Vector"])
+
+    mr = nodes.new("ShaderNodeMapRange")
+    mr.location = (-260, -120)
+    mr.inputs["From Min"].default_value = 0.25
+    mr.inputs["From Max"].default_value = 0.75
+    mr.inputs["To Min"].default_value = max(0.05, roughness - 0.08)
+    mr.inputs["To Max"].default_value = min(0.98, roughness + 0.08)
+    links.new(noise.outputs["Fac"], mr.inputs["Value"])
+    links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+    return mat
+
+
+def _rdp_keep_indices(pts, eps):
+    """Ramer-Douglas-Peucker simplification returning sorted indices to keep."""
+    if len(pts) <= 2:
+        return list(range(len(pts)))
+    x0, y0 = pts[0]
+    x1, y1 = pts[-1]
+    dx, dy = x1 - x0, y1 - y0
+    denom = math.hypot(dx, dy)
+    max_d, max_i = -1.0, 0
+    for i in range(1, len(pts) - 1):
+        px, py = pts[i]
+        if denom < 1e-9:
+            d = math.hypot(px - x0, py - y0)
+        else:
+            # Vertical error in value space relative to linear interpolation at frame px
+            t = (px - x0) / dx if abs(dx) > 1e-9 else 0.0
+            d = abs(py - (y0 + t * dy))
+        if d > max_d:
+            max_d, max_i = d, i
+    if max_d > eps:
+        left = _rdp_keep_indices(pts[: max_i + 1], eps)
+        right = [idx + max_i for idx in _rdp_keep_indices(pts[max_i:], eps)]
+        return left[:-1] + right
+    return [0, len(pts) - 1]
+
+
+def _iter_action_fcurves(action):
+    """Yield all F-Curves in both legacy and Blender 5.x Layered Actions."""
+    if hasattr(action, "fcurves") and action.fcurves:
+        for fc in action.fcurves:
+            yield fc
+    if hasattr(action, "layers"):
+        for layer in action.layers:
+            for strip in getattr(layer, "strips", []):
+                for cbag in getattr(strip, "channelbags", []):
+                    for fc in getattr(cbag, "fcurves", []):
+                        yield fc
+
+
+def simplify_fcurves_to_bezier(obj, error_margin=0.004):
+    """
+    Decimate dense baked keyframes into clean sparse BEZIER eased F-Curves
+    (compatible with Blender 5.3 Layered Actions).
+    """
+    ad = getattr(obj, "animation_data", None)
+    if not ad or not ad.action:
+        return 0
+    removed_total = 0
+    for fc in _iter_action_fcurves(ad.action):
+        kps = fc.keyframe_points
+        n = len(kps)
+        if n <= 3:
+            for kp in kps:
+                kp.interpolation = "BEZIER"
+                kp.handle_left_type = "AUTO_CLAMPED"
+                kp.handle_right_type = "AUTO_CLAMPED"
+            continue
+        pts = [(float(kp.co.x), float(kp.co.y)) for kp in kps]
+        keep = set(_rdp_keep_indices(pts, error_margin))
+        for idx in range(n - 1, -1, -1):
+            if idx not in keep:
+                kps.remove(kps[idx], fast=True)
+                removed_total += 1
+        fc.update()
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
+        fc.update()
+    return removed_total
 
 
 def build_cutout_wall(
